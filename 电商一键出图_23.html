@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电商一键出图</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#08080f;--bg2:#111118;--bg3:#16161f;--bg4:#1c1c28;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --accent:#7c5cfc;--accent2:#a78bfa;--accent3:rgba(124,92,252,0.15);
+  --gold:#f59e0b;--text:#f0eeff;--muted:#7a7a8e;
+  --success:#10b981;--danger:#ef4444;--info:#3b82f6;
+  --radius:12px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+
+/* NAV */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;border-bottom:1px solid var(--border);background:rgba(8,8,15,0.95);backdrop-filter:blur(12px);position:sticky;top:0;z-index:200}
+.logo{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}
+.logo-dot{width:30px;height:30px;background:linear-gradient(135deg,var(--accent),#c084fc);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.nav-right{display:flex;align-items:center;gap:8px}
+.nav-btn{display:flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid var(--border2);border-radius:8px;background:transparent;color:var(--muted);font-size:12px;cursor:pointer;transition:all .2s}
+.nav-btn:hover{border-color:var(--accent);color:var(--accent2)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--success);box-shadow:0 0 6px var(--success)}
+
+/* STEPS */
+.steps-bar{display:flex;align-items:center;justify-content:center;padding:18px 28px;border-bottom:1px solid var(--border)}
+.step-item{display:flex;align-items:center;gap:8px}
+.step-num{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--muted);transition:all .3s}
+.step-label{font-size:13px;color:var(--muted);white-space:nowrap;transition:color .3s}
+.step-line{width:50px;height:1px;background:var(--border);margin:0 10px}
+.step-item.active .step-num{border-color:var(--accent);background:var(--accent);color:#fff}
+.step-item.active .step-label{color:var(--text);font-weight:500}
+.step-item.done .step-num{border-color:var(--success);background:var(--success);color:#fff}
+.step-item.done .step-label{color:var(--success)}
+
+/* LAYOUT */
+.container{max-width:1340px;margin:0 auto;padding:24px 28px}
+.panel{display:none}.panel.active{display:block}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+
+/* CARD */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.card-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+
+/* UPLOAD */
+.upload-zone{border:1.5px dashed var(--border2);border-radius:var(--radius);min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;position:relative;background:var(--bg3)}
+.upload-zone:hover,.upload-zone.over{border-color:var(--accent);background:var(--accent3)}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-icon{font-size:40px;margin-bottom:10px;opacity:.4}
+.upload-text{font-size:14px;color:var(--muted)}
+.upload-sub{font-size:12px;color:var(--muted);opacity:.5;margin-top:4px}
+.preview-wrap{position:relative;width:100%;padding:4px}
+.preview-wrap img{width:100%;max-height:280px;object-fit:contain;border-radius:8px;display:block}
+.remove-x{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;background:var(--danger);border:none;color:#fff;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+/* FORM */
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label{font-size:12px;color:var(--muted);font-weight:500}
+.field input,.field select,.field textarea{background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:13px;padding:9px 12px;outline:none;transition:border-color .2s;width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+.field textarea{resize:vertical;line-height:1.6}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 20px;border-radius:9px;border:none;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#9333ea);color:#fff}
+.btn-primary:not(:disabled):hover{opacity:.9;transform:translateY(-1px)}
+.btn-outline{background:transparent;border:1px solid var(--border2);color:var(--text)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent2)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.btn-ghost:hover{border-color:var(--border2);color:var(--text)}
+.btn-danger{background:var(--danger);color:#fff}
+
+/* ANALYSIS LOADING */
+.spin{display:inline-block;width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-wrap{text-align:center;padding:50px 20px}
+.step-tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+.step-tag{padding:3px 10px;border-radius:20px;font-size:11px;background:var(--bg3);color:var(--muted);transition:all .3s}
+.step-tag.active{background:var(--accent3);color:var(--accent2);border:1px solid rgba(124,92,252,.3)}
+
+/* PROMPT CARDS */
+.prompt-card{background:var(--bg3);border:1.5px solid var(--border);border-radius:10px;padding:13px;margin-bottom:8px;transition:all .2s;cursor:pointer}
+.prompt-card:last-child{margin-bottom:0}
+.prompt-card.selected{border-color:var(--accent);background:rgba(124,92,252,0.08)}
+.prompt-card.unselected{opacity:.5}
+.prompt-header{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px}
+.prompt-chk{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;margin-top:2px}
+.prompt-meta{flex:1}
+.prompt-num{font-size:11px;font-weight:700;color:var(--accent2);letter-spacing:.8px}
+.prompt-kw{font-size:13px;font-weight:600;color:var(--text);margin-top:2px}
+.prompt-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.prompt-textarea{width:100%;background:transparent;border:none;outline:none;color:var(--muted);font-family:inherit;font-size:11px;resize:none;line-height:1.6;margin-top:6px;padding-top:6px;border-top:1px solid var(--border)}
+.sel-bar{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding:8px 12px;background:var(--bg4);border-radius:8px}
+.sel-count{font-size:12px;color:var(--muted);flex:1}
+.sel-count span{color:var(--accent2);font-weight:600}
+.mini-btn{padding:3px 10px;border:1px solid var(--border);border-radius:5px;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;transition:all .2s}
+.mini-btn:hover{border-color:var(--accent);color:var(--accent2)}
+
+/* RESULT SECTION */
+.result-section{margin-bottom:18px}
+.result-section h4{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid var(--border)}
+.tag-list{display:flex;flex-wrap:wrap;gap:6px}
+.tag-pill{padding:4px 11px;border-radius:20px;font-size:12px;background:var(--accent3);color:var(--accent2);border:1px solid rgba(124,92,252,.2)}
+.pos-box{background:linear-gradient(135deg,var(--accent3),rgba(168,139,250,.08));border:1px solid rgba(124,92,252,.3);border-radius:10px;padding:13px;font-size:15px;font-weight:600}
+.search-box{background:linear-gradient(135deg,rgba(245,158,11,.1),transparent);border:1.5px dashed rgba(245,158,11,.35);border-radius:10px;padding:13px}
+.search-box .lb{font-size:10px;color:var(--gold);font-weight:700;letter-spacing:.8px;margin-bottom:5px}
+.search-box .val{font-size:15px;font-weight:600}
+
+/* GEN CONTROLS */
+.gen-ctrl{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:18px}
+.ctrl-row{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.ctrl-field{display:flex;flex-direction:column;gap:4px}
+.ctrl-field label{font-size:11px;color:var(--muted);font-weight:500}
+.ctrl-field select{background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;padding:7px 10px;outline:none;min-width:120px}
+.ctrl-field select:focus{border-color:var(--accent)}
+
+/* IMAGE GRID */
+.img-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.img-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:all .2s}
+.img-card:hover{border-color:var(--border2);transform:translateY(-2px)}
+.img-thumb{background:var(--bg3);overflow:hidden;position:relative;cursor:pointer}
+.img-thumb img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.img-thumb:hover img{transform:scale(1.03)}
+.img-thumb.sq{aspect-ratio:1}
+.img-thumb.pt{aspect-ratio:3/4}
+.img-overlay{position:absolute;inset:0;background:rgba(0,0,0,0);display:flex;align-items:center;justify-content:center;transition:background .2s;opacity:0}
+.img-thumb:hover .img-overlay{background:rgba(0,0,0,.4);opacity:1}
+.img-overlay-icon{font-size:28px;color:#fff}
+.img-info{padding:10px 12px}
+.img-type{font-size:10px;font-weight:700;letter-spacing:.8px;color:var(--accent2);margin-bottom:3px}
+.img-kw{font-size:12px;color:var(--text);font-weight:500;margin-bottom:8px;line-height:1.4}
+.img-actions{display:flex;gap:6px}
+.img-btn{flex:1;padding:5px 0;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;text-align:center;transition:all .2s}
+.img-btn:hover{border-color:var(--accent);color:var(--accent2)}
+.img-btn.dl{background:var(--accent3);border-color:rgba(124,92,252,.3);color:var(--accent2)}
+
+/* SKELETON */
+.skel-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.skel{background:linear-gradient(90deg,var(--bg3) 25%,var(--bg4) 50%,var(--bg3) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skel-img{aspect-ratio:1}.skel-img.pt{aspect-ratio:3/4}
+.skel-bar{height:11px;border-radius:4px;margin:8px 12px}
+.skel-prog{padding:8px 12px;display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted)}
+.prog-spin{width:12px;height:12px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+
+/* HISTORY */
+.history-empty{text-align:center;padding:40px;color:var(--muted)}
+.history-empty .ico{font-size:40px;opacity:.3;margin-bottom:10px}
+.hist-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+
+/* MODAL OVERLAY */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);z-index:500;align-items:center;justify-content:center}
+.overlay.show{display:flex}
+
+/* KEY MODAL */
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:16px;padding:26px;width:460px;max-width:95vw;display:flex;flex-direction:column;gap:14px}
+.modal-title{font-size:17px;font-weight:600}
+.modal-sub{font-size:13px;color:var(--muted);line-height:1.7}
+.modal-actions{display:flex;gap:10px;margin-top:4px}
+
+/* PREVIEW MODAL */
+.preview-modal{position:relative;max-width:90vw;max-height:92vh;display:flex;flex-direction:column;align-items:center}
+.preview-modal img{max-width:90vw;max-height:80vh;object-fit:contain;border-radius:10px;border:1px solid var(--border2)}
+.preview-actions{display:flex;gap:10px;margin-top:14px}
+.preview-close{position:absolute;top:-14px;right:-14px;width:30px;height:30px;border-radius:50%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+/* TABS */
+.tabs{display:flex;gap:2px;background:var(--bg3);border-radius:9px;padding:3px;margin-bottom:16px}
+.tab{flex:1;padding:7px;border-radius:7px;border:none;background:transparent;color:var(--muted);font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;text-align:center}
+.tab.active{background:var(--accent);color:#fff}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:500;z-index:9999;opacity:0;transform:translateY(40px);transition:all .3s;pointer-events:none;max-width:320px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.s{background:#064e3b;border:1px solid var(--success);color:#6ee7b7}
+.toast.e{background:#7f1d1d;border:1px solid var(--danger);color:#fca5a5}
+.toast.i{background:#1e3a5f;border:1px solid var(--info);color:#93c5fd}
+
+.divider{height:1px;background:var(--border);margin:14px 0}
+.bottom-bar{display:flex;align-items:center;justify-content:space-between;margin-top:24px;padding-top:18px;border-top:1px solid var(--border)}
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty .ico{font-size:40px;opacity:.3;margin-bottom:10px}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.5px}
+.badge-purple{background:var(--accent3);color:var(--accent2);border:1px solid rgba(124,92,252,.2)}
+.badge-gold{background:rgba(245,158,11,.12);color:var(--gold);border:1px solid rgba(245,158,11,.25)}
+</style>
+</head>
+<body>
+
+<!-- 密码验证层 -->
+<div id="lockScreen" style="position:fixed;inset:0;background:#08080f;z-index:9999;display:flex;align-items:center;justify-content:center">
+  <div style="background:#111118;border:1px solid rgba(255,255,255,0.13);border-radius:16px;padding:36px;width:360px;text-align:center">
+    <div style="font-size:32px;margin-bottom:12px">🔐</div>
+    <div style="font-size:18px;font-weight:700;margin-bottom:6px;color:#f0eeff">电商一键出图工具</div>
+    <div style="font-size:13px;color:#7a7a8e;margin-bottom:20px">请输入访问密码</div>
+    <input type="password" id="pwdInput" placeholder="输入密码" onkeydown="if(event.key==='Enter')checkPwd()"
+      style="width:100%;padding:11px 14px;background:#16161f;border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:#f0eeff;font-size:14px;outline:none;margin-bottom:12px;box-sizing:border-box">
+    <button onclick="checkPwd()"
+      style="width:100%;padding:12px;background:linear-gradient(135deg,#7c5cfc,#9333ea);border:none;border-radius:9px;color:#fff;font-size:15px;font-weight:600;cursor:pointer">
+      进入
+    </button>
+    <div id="pwdErr" style="color:#ef4444;font-size:12px;margin-top:10px;display:none">密码错误，请重试</div>
+  </div>
+</div>
+
+<script>
+// ===== 访问密码（修改这里改密码）=====
+const ACCESS_PWD = 'ec2026';
+
+function checkPwd() {
+  const val = document.getElementById('pwdInput').value;
+  if (val === ACCESS_PWD) {
+    document.getElementById('lockScreen').style.display = 'none';
+    sessionStorage.setItem('ec_auth', '1');
+  } else {
+    document.getElementById('pwdErr').style.display = 'block';
+    document.getElementById('pwdInput').value = '';
+    document.getElementById('pwdInput').focus();
+  }
+}
+
+// 已验证则直接跳过
+if (sessionStorage.getItem('ec_auth') === '1') {
+  document.getElementById('lockScreen').style.display = 'none';
+}
+</script>
+
+<nav class="nav">
+  <div class="logo">
+    <div class="logo-dot">✦</div>
+    电商一键出图
+  </div>
+  <div class="nav-right">
+    <button class="nav-btn" onclick="showTab('history')" id="histBtn">
+      🕓 历史记录 <span id="histCount" style="color:var(--accent2)"></span>
+    </button>
+    <button class="nav-btn" onclick="showKeyModal()">
+      <div class="dot" id="keyDot"></div>
+      <span id="keyText">配置 API Key</span>
+    </button>
+  </div>
+</nav>
+
+<div class="steps-bar">
+  <div class="step-item active" id="s1"><div class="step-num">1</div><div class="step-label">上传商品图</div></div>
+  <div class="step-line"></div>
+  <div class="step-item" id="s2"><div class="step-num">2</div><div class="step-label">AI 分析卖点</div></div>
+  <div class="step-line"></div>
+  <div class="step-item" id="s3"><div class="step-num">3</div><div class="step-label">选择并生图</div></div>
+</div>
+
+<div class="container">
+
+<!-- STEP 1 -->
+<div class="panel active" id="panel1">
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">📤 上传商品图片 <span style="font-size:11px;font-weight:400;color:var(--muted)">最多3张，多角度更准确</span></div>
+      <div class="upload-zone" id="uploadZone" style="min-height:120px">
+        <input type="file" id="imgInput" accept="image/jpeg,image/png,image/webp" multiple onchange="handleFiles(event)">
+        <div id="uploadPh"><div class="upload-icon">🖼️</div><div class="upload-text">点击或拖拽上传商品图（最多3张）</div><div class="upload-sub">支持 JPG / PNG / WebP，多角度分析更精准</div></div>
+      </div>
+      <div id="previewList" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📝 商品信息</div>
+      <div class="field"><label>商品描述（可选，越详细越准确）</label><textarea id="productDesc" rows="4" placeholder="例如：韩系轻医美工作服，白色长袖，V领，适合美容院..."></textarea></div>
+      <div class="field"><label>分析模式</label>
+        <select id="modeSelect">
+          <option value="full">完整（主图+详情页）</option>
+          <option value="main">仅主图策划</option>
+          <option value="detail">仅详情页策划</option>
+        </select>
+      </div>
+      <div class="field"><label>分析模型</label>
+        <select id="modelSelect">
+          <option value="gpt-5.4-nano">GPT-5.4 nano（快速）</option>
+          <option value="gpt-4o">GPT-4o（更精准）</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" id="analyzeBtn" onclick="startAnalysis()" disabled style="width:100%;justify-content:center;padding:13px;margin-top:4px">🚀 开始 AI 分析</button>
+      <div id="savedPlans" style="margin-top:10px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 2 -->
+<div class="panel" id="panel2">
+  <div id="analysisContent">
+    <div class="loading-wrap">
+      <div class="spin"></div>
+      <div style="font-size:15px;font-weight:600;margin:14px 0 6px">🔍 AI 正在分析商品图片</div>
+      <div style="font-size:12px;color:var(--muted)">识别品类 · 提取卖点 · 策划主图 · 规划详情页</div>
+      <div class="step-tags">
+        <span class="step-tag active" id="st1">📖 读取图片</span>
+        <span class="step-tag" id="st2">🏷️ 识别商品</span>
+        <span class="step-tag" id="st3">💡 提取卖点</span>
+        <span class="step-tag" id="st4">🖼️ 主图策划</span>
+        <span class="step-tag" id="st5">📄 详情页</span>
+        <span class="step-tag" id="st6">✅ 完成</span>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-bar" id="step2Bottom" style="display:none">
+    <button class="btn btn-ghost" onclick="goStep(1)">← 重新上传</button>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-outline btn-sm" onclick="saveAnalysis()">💾 保存卖点方案</button>
+      <button class="btn btn-outline btn-sm" onclick="exportTxt()">📄 导出 TXT</button>
+      <button class="btn btn-primary" onclick="goStep(3)">继续选择生图 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 3 -->
+<div class="panel" id="panel3">
+
+  <!-- 生图控制栏 -->
+  <div class="gen-ctrl">
+    <div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:12px">⚙️ 生图参数</div>
+    <div class="ctrl-row">
+      <div class="ctrl-field"><label>图片比例</label>
+        <select id="sizeSelect">
+          <option value="1024x1024">1:1 正方形（主图）</option>
+          <option value="960x1280">3:4 竖版</option>
+          <option value="1024x1536">2:3 长图（详情）</option>
+          <option value="1280x960">4:3 横版</option>
+          <option value="2048x2048">2K 正方形</option>
+        </select>
+      </div>
+      <div class="ctrl-field"><label>图片质量</label>
+        <select id="qualitySelect">
+          <option value="auto">自动</option>
+          <option value="high">高质量</option>
+          <option value="medium">中等</option>
+        </select>
+      </div>
+      <div class="ctrl-field"><label>并发数（每批）</label>
+        <select id="batchSize">
+          <option value="1" selected>1张（省 token）</option>
+          <option value="2">2张</option>
+          <option value="3">3张</option>
+        </select>
+      </div>
+      <div style="flex:1;display:flex;align-items:flex-end;gap:8px">
+        <button class="btn btn-primary" onclick="startGenBatch()" id="genAllBtn" style="flex:1;justify-content:center">✦ 生成选中的图</button>
+        <button class="btn btn-outline btn-sm" onclick="goStep(2)">← 修改卖点</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主图 + 详情图 Prompts -->
+  <div class="grid2" style="margin-bottom:18px">
+    <div class="card">
+      <div class="card-title">🖼️ 主图方案 <span id="mainSelLabel" style="font-size:11px;font-weight:400;color:var(--muted)"></span></div>
+      <div class="sel-bar">
+        <span class="sel-count">已选 <span id="mSelN">0</span> 张</span>
+        <button class="mini-btn" onclick="toggleAll('m',true)">全选</button>
+        <button class="mini-btn" onclick="toggleAll('m',false)">全不选</button>
+      </div>
+      <div id="mainPrompts"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📄 详情图方案 <span id="detailSelLabel" style="font-size:11px;font-weight:400;color:var(--muted)"></span></div>
+      <div class="sel-bar">
+        <span class="sel-count">已选 <span id="dSelN">0</span> 张</span>
+        <button class="mini-btn" onclick="toggleAll('d',true)">全选</button>
+        <button class="mini-btn" onclick="toggleAll('d',false)">全不选</button>
+      </div>
+      <div id="detailPrompts"></div>
+    </div>
+  </div>
+
+  <!-- 生成结果 -->
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div class="card-title" style="margin-bottom:0">🎨 生成结果 <span id="imgCountLabel" style="font-size:11px;font-weight:400;color:var(--muted)"></span></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-outline btn-sm" id="dlAllBtn" onclick="downloadAll()" style="display:none">⬇ 下载全部</button>
+      </div>
+    </div>
+    <div id="imgGrid" class="img-grid">
+      <div class="empty"><div class="ico">🎨</div><p style="font-size:14px">勾选方案后点击生成</p><p style="font-size:12px;margin-top:4px;color:var(--muted)">支持单独勾选，节省 token</p></div>
+    </div>
+  </div>
+
+  <!-- 底部操作栏 -->
+  <div class="bottom-bar">
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-ghost" onclick="goStep(1)">🏠 重新上传</button>
+      <button class="btn btn-ghost" onclick="goStep(2)">← 修改卖点</button>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-outline btn-sm" onclick="showTab('history')">🕓 查看历史</button>
+      <button class="btn btn-outline btn-sm" id="dlAllBtn2" onclick="downloadAll()" style="display:none">⬇ 下载全部</button>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY TAB -->
+<div class="panel" id="panelHistory">
+  <div class="card">
+    <div class="hist-header">
+      <div class="card-title" style="margin-bottom:0">🕓 生成历史</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline btn-sm" onclick="downloadAllHistory()">⬇ 全部下载</button>
+        <button class="btn btn-sm" style="background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:#fca5a5" onclick="clearHistory()">🗑 清空</button>
+      </div>
+    </div>
+    <div id="historyGrid" class="img-grid"></div>
+    <div class="bottom-bar">
+      <button class="btn btn-ghost" onclick="backToWork()">← 返回工作台</button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- KEY MODAL -->
+<div class="overlay" id="keyModal">
+  <div class="modal">
+    <div class="modal-title">🔑 API Key 配置</div>
+    <div class="modal-sub">Key 仅存在本地浏览器，不会上传。分析和生图可共用同一个 Key（lk888.ai）。</div>
+    <div class="field"><label>分析模型 API Key</label><input type="password" id="analyzeKey" placeholder="sk-..."></div>
+    <div class="field"><label>生图 API Key（留空则与上方相同）</label><input type="password" id="imageKey" placeholder="sk-..."></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" style="flex:1;justify-content:center" onclick="hideKeyModal()">取消</button>
+      <button class="btn btn-primary" style="flex:2;justify-content:center" onclick="saveKeys()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMAGE PREVIEW MODAL -->
+<div class="overlay" id="previewModal" onclick="hidePreview()">
+  <div class="preview-modal" onclick="event.stopPropagation()">
+    <button class="preview-close" onclick="hidePreview()">✕</button>
+    <img id="previewImg" src="" alt="">
+    <div class="preview-actions">
+      <button class="btn btn-outline btn-sm" onclick="dlPreviewImg()">⬇ 下载</button>
+      <button class="btn btn-outline btn-sm" onclick="copyPreviewUrl()">🔗 复制链接</button>
+      <button class="btn btn-ghost btn-sm" onclick="hidePreview()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== STATE =====
+const API = 'https://api.lk888.ai';
+let aKey = '', iKey = '';
+let imgBase64 = '', imgName = ''; // 主图（第一张，用于生图参考）
+let imgList = []; // 最多3张 {base64, name}
+let analysisResult = null;
+let mainPrompts = [], detailPrompts = [];
+let generatedImgs = []; // {url, type, kw, size}
+let history = [];
+let previewUrl = '';
+let activeTab = 'step'; // 'step' | 'history'
+
+// ===== INIT =====
+function init() {
+  aKey = localStorage.getItem('ec_akey') || '';
+  iKey = localStorage.getItem('ec_ikey') || '';
+  history = JSON.parse(localStorage.getItem('ec_history') || '[]');
+  if (aKey) document.getElementById('analyzeKey').value = aKey;
+  if (iKey) document.getElementById('imageKey').value = iKey;
+  updateKeyStatus();
+  updateHistCount();
+  setupDrag();
+  renderSavedPlans();
+}
+
+function updateKeyStatus() {
+  const dot = document.getElementById('keyDot');
+  const txt = document.getElementById('keyText');
+  if (aKey) { dot.className = 'dot on'; txt.textContent = 'API 已连接'; }
+  else { dot.className = 'dot'; txt.textContent = '配置 API Key'; }
+}
+
+function updateHistCount() {
+  const el = document.getElementById('histCount');
+  if (el) el.textContent = history.length ? '(' + history.length + ')' : '';
+}
+
+// ===== MODALS =====
+function showKeyModal() {
+  document.getElementById('keyModal').classList.add('show');
+}
+function hideKeyModal() {
+  document.getElementById('keyModal').classList.remove('show');
+}
+function saveKeys() {
+  aKey = document.getElementById('analyzeKey').value.trim();
+  const ik = document.getElementById('imageKey').value.trim();
+  iKey = ik || aKey;
+  localStorage.setItem('ec_akey', aKey);
+  localStorage.setItem('ec_ikey', iKey);
+  updateKeyStatus();
+  hideKeyModal();
+  toast('Key 保存成功', 's');
+}
+
+function showPreview(url) {
+  previewUrl = url;
+  document.getElementById('previewImg').src = url;
+  document.getElementById('previewModal').classList.add('show');
+}
+function hidePreview() {
+  document.getElementById('previewModal').classList.remove('show');
+}
+function dlPreviewImg() { dlImg(previewUrl); }
+function copyPreviewUrl() {
+  navigator.clipboard?.writeText(previewUrl).then(() => toast('链接已复制', 's'));
+}
+
+// ===== TABS =====
+function showTab(tab) {
+  if (tab === 'history') {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panelHistory').classList.add('active');
+    renderHistory();
+    activeTab = 'history';
+  }
+}
+
+function backToWork() {
+  // 返回上次所在的步骤
+  const lastStep = analysisResult ? 3 : 1;
+  goStep(lastStep);
+}
+
+// ===== UPLOAD =====
+function setupDrag() {
+  const zone = document.getElementById('uploadZone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('over');
+    const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/')).slice(0, 3);
+    if (files.length) readFiles(files);
+  });
+}
+function handleFiles(e) {
+  const files = Array.from(e.target.files).slice(0, 3);
+  if (files.length) readFiles(files);
+}
+function readFiles(files) {
+  const remaining = 3 - imgList.length;
+  const toAdd = files.slice(0, remaining);
+  if (!toAdd.length) { toast('最多上传3张', 'e'); return; }
+  let loaded = 0;
+  toAdd.forEach(file => {
+    const r = new FileReader();
+    r.onload = ev => {
+      imgList.push({ base64: ev.target.result, name: file.name });
+      if (imgList.length > 0) {
+        imgBase64 = imgList[0].base64;
+        imgName = imgList[0].name;
+      }
+      loaded++;
+      if (loaded === toAdd.length) renderPreviews();
+    };
+    r.readAsDataURL(file);
+  });
+}
+function renderPreviews() {
+  const wrap = document.getElementById('previewList');
+  const ph = document.getElementById('uploadPh');
+  if (imgList.length > 0) {
+    ph.style.display = 'none';
+    wrap.innerHTML = imgList.map((img, i) => `
+      <div style="position:relative;width:calc(33.3% - 8px);min-width:80px">
+        <img src="${img.base64}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:1px solid var(--border);display:block">
+        ${i===0?'<div style="position:absolute;top:4px;left:4px;background:var(--accent);color:#fff;font-size:10px;padding:1px 6px;border-radius:4px;font-weight:600">主图</div>':''}
+        <button onclick="removeImgAt(${i})" style="position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:var(--danger);border:none;color:#fff;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center">✕</button>
+      </div>`).join('');
+    if (imgList.length < 3) {
+      wrap.innerHTML += `<div style="width:calc(33.3% - 8px);min-width:80px;aspect-ratio:1;border:1.5px dashed var(--border2);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);font-size:12px;gap:4px" onclick="document.getElementById('imgInput').click()">
+        <span style="font-size:20px">＋</span><span>继续添加</span></div>`;
+    }
+    document.getElementById('analyzeBtn').disabled = false;
+  } else {
+    ph.style.display = '';
+    wrap.innerHTML = '';
+    document.getElementById('analyzeBtn').disabled = true;
+  }
+}
+function removeImgAt(i) {
+  imgList.splice(i, 1);
+  imgBase64 = imgList.length > 0 ? imgList[0].base64 : '';
+  imgName = imgList.length > 0 ? imgList[0].name : '';
+  document.getElementById('imgInput').value = '';
+  renderPreviews();
+}
+function removeImg() { imgList = []; imgBase64 = ''; imgName = ''; renderPreviews(); }
+
+// ===== STEPS =====
+function goStep(n) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel' + n).classList.add('active');
+  [1,2,3].forEach(i => {
+    const el = document.getElementById('s' + i);
+    el.classList.remove('active','done');
+    if (i < n) el.classList.add('done');
+    else if (i === n) el.classList.add('active');
+  });
+  activeTab = 'step';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ===== ANALYSIS =====
+function sysPrompt(mode) {
+  const base = `你是资深电商视觉策划专家，精通淘宝/天猫电商转化逻辑。分析商品图片，按电商流量漏斗逻辑输出策划方案。只输出JSON，不要任何其他文字。
+
+电商图片逻辑：
+主图5张：第1张抢点击率（封面冲击）→ 第2张场景代入 → 第3张核心卖点拆解 → 第4张品质/对比信任 → 第5张套装促单
+详情页9屏：第1屏首焦呼应主图 → 第2-3屏痛点共鸣 → 第4-5屏卖点展示 → 第6-7屏细节工艺 → 第8屏场景搭配 → 第9屏促单收尾
+
+输出格式：
+{
+  "productType": "商品品类",
+  "productPositioning": "一句话产品定位",
+  "targetAudience": ["核心人群1","核心人群2","核心人群3"],
+  "productStyle": {"keywords":["风格词1","风格词2","风格词3"],"description":"整体风格描述"},
+  "mainImages": [
+    {
+      "index": 1,
+      "role": "封面主图",
+      "goal": "提升点击率",
+      "title": "大标题（6字内，强冲击力，让人一眼想点）",
+      "subtitle": "副标题（10字内，补充说明）",
+      "sellingPoint": "核心卖点（8字内，直击痛点或利益点）",
+      "visualStyle": "画面构图描述（中文，说明画面重点、氛围、构图方式）"
+    }
+  ],
+  "detailPages": [
+    {
+      "screen": "第X屏",
+      "role": "首焦/痛点/卖点/细节/场景/促单（选其一）",
+      "goal": "本屏转化目标",
+      "title": "大标题（6字内）",
+      "subtitle": "副标题（12字内）",
+      "sellingPoint": "本屏核心卖点（10字内）",
+      "details": ["细节点1（8字内）","细节点2（8字内）","细节点3（8字内）"],
+      "visualStyle": "画面描述（中文）"
+    }
+  ],
+  "searchTitle": "淘宝搜索标题（30字内，包含核心关键词）"
+}
+
+严格按流量漏斗逻辑输出：mainImages输出5条，detailPages输出9条。
+注意：所有卖点文案禁止出现具体价格、金额、折扣数字，促单用"现货速发""团购优惠""品质保障"等表达。`;
+  return base;
+}
+
+async function startAnalysis() {
+  if (!imgBase64) { toast('请先上传商品图片', 'e'); return; }
+  if (!aKey) { showKeyModal(); return; }
+  goStep(2);
+  const tags = ['st1','st2','st3','st4','st5','st6'];
+  let si = 0;
+  const timer = setInterval(() => {
+    if (si > 0) document.getElementById(tags[si-1]).classList.remove('active');
+    if (si < tags.length) { document.getElementById(tags[si]).classList.add('active'); si++; }
+    else clearInterval(timer);
+  }, 900);
+  try {
+    const desc = document.getElementById('productDesc').value.trim();
+    const model = document.getElementById('modelSelect').value;
+    const userMsg = '请分析这张商品图片，输出JSON策划方案。' + (desc ? '\n商品信息：' + desc : '');
+    const resp = await fetch(API + '/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + aKey },
+      body: JSON.stringify({
+        model, temperature: 0.3, max_tokens: 4096,
+        messages: [
+          { role: 'system', content: sysPrompt() },
+          { role: 'user', content: [
+            { type: 'text', text: userMsg },
+            ...imgList.map(img => ({ type: 'image_url', image_url: { url: img.base64, detail: 'high' } }))
+          ]}
+        ]
+      })
+    });
+    clearInterval(timer);
+    if (!resp.ok) {
+      const e = await resp.text();
+      throw new Error('分析失败 (' + resp.status + '): ' + e.substring(0,200));
+    }
+    const data = await resp.json();
+    const content = data.choices?.[0]?.message?.content || '';
+    const m = content.match(/```(?:json)?\s*([\s\S]*?)```/);
+    const js = m ? m[1] : content;
+    const fb = js.indexOf('{'), lb = js.lastIndexOf('}');
+    if (fb < 0) throw new Error('未找到JSON数据');
+    analysisResult = JSON.parse(js.substring(fb, lb+1));
+    renderAnalysis(analysisResult);
+    buildPrompts(analysisResult);
+    document.getElementById('step2Bottom').style.display = 'flex';
+  } catch(err) {
+    clearInterval(timer);
+    document.getElementById('analysisContent').innerHTML = `
+      <div style="text-align:center;padding:50px 20px">
+        <div style="font-size:36px;margin-bottom:12px">❌</div>
+        <p style="font-weight:600;margin-bottom:6px">分析失败</p>
+        <p style="font-size:12px;color:var(--muted)">${escH(err.message)}</p>
+        <button class="btn btn-outline btn-sm" style="margin-top:14px" onclick="startAnalysis()">🔄 重试</button>
+      </div>`;
+  }
+}
+
+function renderAnalysis(r) {
+  let h = '';
+  h += `<div class="result-section"><h4>📌 产品定位</h4><div class="pos-box">${escH(r.productPositioning||r.productType||'')}</div></div>`;
+  if (r.targetAudience?.length) {
+    h += `<div class="result-section"><h4>👥 核心人群</h4><div class="tag-list">${r.targetAudience.map(x=>`<span class="tag-pill">${escH(x)}</span>`).join('')}</div></div>`;
+  }
+  if (r.productStyle) {
+    h += `<div class="result-section"><h4>🎨 产品风格</h4><div class="tag-list">${(r.productStyle.keywords||[]).map(k=>`<span class="tag-pill">${escH(k)}</span>`).join('')}</div>`;
+    if (r.productStyle.description) h += `<p style="font-size:12px;color:var(--muted);margin-top:8px">${escH(r.productStyle.description)}</p>`;
+    h += '</div>';
+  }
+  if (r.mainImages?.length) {
+    h += `<div class="result-section"><h4>🖼️ 主图策划 (${r.mainImages.length}张)</h4>`;
+    const roleColors = ['#7c5cfc','#3b82f6','#10b981','#f59e0b','#ef4444'];
+    r.mainImages.forEach((img,i) => {
+      h += `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap">
+          <span style="font-size:10px;font-weight:700;color:#fff;background:${roleColors[i]||'var(--accent)'};padding:2px 8px;border-radius:4px">第${['一','二','三','四','五'][i]||i+1}张</span>
+          ${img.role?`<span style="font-size:11px;color:var(--muted);background:var(--bg4);padding:2px 8px;border-radius:4px">${escH(img.role)}</span>`:''}
+          ${img.goal?`<span style="font-size:11px;color:var(--accent2)">🎯 ${escH(img.goal)}</span>`:''}
+        </div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:2px">${escH(img.title||'')}</div>
+        ${img.subtitle?`<div style="font-size:12px;color:var(--muted);margin-bottom:4px">${escH(img.subtitle)}</div>`:''}
+        <div style="display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:20px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);color:var(--gold);font-size:11px;font-weight:600">💡 ${escH(img.sellingPoint||'')}</div>
+      </div>`;
+    });
+    h += '</div>';
+  }
+  if (r.detailPages?.length) {
+    h += `<div class="result-section"><h4>📄 详情页策划 (${r.detailPages.length}屏)</h4>`;
+    r.detailPages.forEach((pg,i) => {
+      h += `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;flex-wrap:wrap">
+          <span style="font-size:10px;font-weight:700;color:var(--accent2);background:var(--bg4);padding:2px 8px;border-radius:4px">${escH(pg.screen||'第'+(i+1)+'屏')}</span>
+          ${pg.role?`<span style="font-size:11px;color:var(--muted);background:var(--bg4);padding:2px 8px;border-radius:4px">${escH(pg.role)}</span>`:''}
+          ${pg.goal?`<span style="font-size:11px;color:var(--accent2)">🎯 ${escH(pg.goal)}</span>`:''}
+        </div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:2px">${escH(pg.title||'')}</div>
+        ${pg.subtitle?`<div style="font-size:12px;color:var(--muted);margin-bottom:4px">${escH(pg.subtitle)}</div>`:''}
+        ${pg.sellingPoint?`<div style="display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:20px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);color:var(--gold);font-size:11px;margin-bottom:5px">💡 ${escH(pg.sellingPoint)}</div>`:''}
+        <div style="display:flex;flex-wrap:wrap;gap:4px">${(pg.details||[]).map(d=>`<span style="padding:2px 8px;border-radius:10px;background:var(--bg4);color:var(--muted);font-size:11px">${escH(d)}</span>`).join('')}</div>
+      </div>`;
+    });
+    h += '</div>';
+  }
+  if (r.searchTitle) {
+    h += `<div class="search-box"><div class="lb">🔍 淘宝搜索标题</div><div class="val">${escH(r.searchTitle)}</div></div>`;
+  }
+  document.getElementById('analysisContent').innerHTML = `<div class="card">${h}</div>`;
+}
+
+// ===== BUILD PROMPTS =====
+function buildPrompts(r) {
+  const productType = r.productType || '商品';
+  const styleKws = (r.productStyle?.keywords||[]).join('、');
+
+  mainPrompts = (r.mainImages||[]).map((img, i) => {
+    const role = img.role || ['封面主图','场景代入','卖点拆解','品质信任','套装促单'][i] || '';
+    const goal = img.goal || ['提升点击率','场景代入','展示卖点','建立信任','促进下单'][i] || '';
+
+    // 每张主图有专属排版规则
+    const layouts = [
+      // 第1张：封面主图，极简冲击，提升点击率
+      `电商封面主图，人物半身正面占画面右侧60%，眼神直视镜头面带微笑，左侧留白放文字；只显示：大字主标题"${img.title||''}"、小字副标题"${img.subtitle||''}"，不加任何图标列表，背景简洁干净；整体视觉冲击强，一眼抓人，中文大字排版`,
+      // 第2张：场景代入，生活化氛围
+      `电商场景主图，人物在真实使用场景中自然姿态，有生活感和代入感；左侧文字区：主标题"${img.title||''}"、副标题"${img.subtitle||''}"、卖点标签"${img.sellingPoint||''}"；背景为真实工作/生活场景，氛围温暖专业`,
+      // 第3张：卖点拆解，图文结合
+      `电商卖点主图，产品局部特写或多角度展示，配合文字拆解核心功能；文字区：主标题"${img.title||''}"，以编号列表形式展示2-3个卖点（含"${img.sellingPoint||''}"），搭配小图标，布局清晰有条理`,
+      // 第4张：品质信任，质感为主
+      `电商品质主图，产品材质细节特写，光线柔和突出质感；文字区：主标题"${img.title||''}"、副标题"${img.subtitle||''}"、品质卖点"${img.sellingPoint||''}"；整体高级感强，色调沉稳，传递专业与信赖`,
+      // 第5张：促单收尾，利益驱动
+      `电商促单主图，展示套装搭配或多色可选；文字区：主标题"${img.title||''}"、副标题"${img.subtitle||''}"、利益点"${img.sellingPoint||''}"，底部加色块信息栏显示"现货速发""尺码齐全""团购优惠"等文字，不出现任何价格金额数字，视觉丰富有层次`
+    ];
+
+    const prompt = layouts[i] || `电商主图，${role}，主标题："${img.title||''}"，副标题："${img.subtitle||''}"，核心卖点："${img.sellingPoint||''}"，中文排版，专业电商设计`;
+
+    return {
+      title: img.title || '',
+      subtitle: img.subtitle || '',
+      kw: img.sellingPoint || '',
+      role, goal,
+      details: [],
+      prompt
+    };
+  });
+
+  detailPrompts = (r.detailPages||[]).map((pg, i) => {
+    const pts = (pg.details||[]).slice(0,3).join('、');
+    const role = pg.role || '';
+    const goal = pg.goal || '';
+
+    const detailLayouts = [
+      // 第1屏：首焦，呼应主图
+      `电商详情页首焦图，与主图视觉风格统一，人物正面大图占右侧，左侧文字：大标题"${pg.title||''}"、副标题"${pg.subtitle||''}"、核心利益点"${pg.sellingPoint||''}"；冲击感强，引导继续浏览`,
+      // 第2屏：痛点共鸣
+      `电商详情页痛点页，展示买家使用场景痛点，左图右文或上图下文布局；标题"${pg.title||''}"，痛点描述"${pg.sellingPoint||''}"，文字有共鸣感，让买家感同身受`,
+      // 第3屏：痛点解决方案
+      `电商详情页解决方案页，对比或转折式布局，展示产品如何解决痛点；标题"${pg.title||''}"，卖点"${pg.sellingPoint||''}"，细节：${pts}，视觉上有转折感和惊喜感`,
+      // 第4屏：核心卖点展示
+      `电商详情页卖点展示页，产品正面展示配合卖点拆解；标题"${pg.title||''}"，以图标+文字列表形式展示：${pts}，布局整齐清晰，重点突出`,
+      // 第5屏：卖点深化
+      `电商详情页卖点深化页，局部特写放大展示细节；标题"${pg.title||''}"，核心卖点"${pg.sellingPoint||''}"，细节：${pts}，微距质感强，让买家感受品质`,
+      // 第6屏：细节工艺
+      `电商详情页细节工艺页，多格拼图展示产品各部位细节；标题"${pg.title||''}"，每个细节配小标注，工艺卖点：${pts}，专业感强，建立信任`,
+      // 第7屏：材质/尺寸
+      `电商详情页材质尺寸页，面料特写+尺寸对照表；标题"${pg.title||''}"，卖点"${pg.sellingPoint||''}"，信息清晰易读，帮助买家决策`,
+      // 第8屏：场景搭配
+      `电商详情页场景搭配页，真实使用场景展示，生活化代入；标题"${pg.title||''}"，副标题"${pg.subtitle||''}"，人物在场景中自然展示产品，温暖有代入感`,
+      // 第9屏：促单收尾
+      `电商详情页促单收尾页，展示多色可选或套装搭配；标题"${pg.title||''}"，利益点"${pg.sellingPoint||''}"，底部加信任背书：现货发货、尺码齐全、团购联系客服、品质保障，绝对不出现任何价格数字和金额，用图形和文字营造下单氛围`
+    ];
+
+    const prompt = detailLayouts[i] || `电商详情页${pg.screen||'第'+(i+1)+'屏'}，${role}，标题："${pg.title||''}"，卖点："${pg.sellingPoint||''}"，细节：${pts}，中文图文排版`;
+
+    return {
+      title: pg.title || '',
+      subtitle: pg.subtitle || '',
+      kw: pg.sellingPoint || pg.title || '',
+      role, goal,
+      screen: pg.screen || ('第'+(i+1)+'屏'),
+      details: pg.details || [],
+      prompt
+    };
+  });
+
+  renderPromptCards();
+}
+
+function renderPromptCards() {
+  const mp = document.getElementById('mainPrompts');
+  const dp = document.getElementById('detailPrompts');
+
+  function cardHtml(type, p, i) {
+    const prefix = type === 'm' ? '主图' : (p.screen || '详情图 '+(i+1));
+    const cardId = type + 'card_' + i;
+    const chkId  = type + 'chk_' + i;
+    const ptId   = type + 'pt_' + i;
+    const expandId = type + 'exp_' + i;
+    return `
+    <div class="prompt-card selected" id="${cardId}" onclick="toggleCard('${type}',${i})">
+      <div class="prompt-header">
+        <input type="checkbox" class="prompt-chk" id="${chkId}" checked onclick="event.stopPropagation();syncCard('${type}',${i})">
+        <div class="prompt-meta">
+          <div class="prompt-num">${prefix}</div>
+          <div class="prompt-kw" style="font-size:14px;font-weight:700;margin:3px 0">${escH(p.title)}</div>
+          ${p.subtitle ? `<div style="font-size:12px;color:var(--muted);margin-bottom:3px">${escH(p.subtitle)}</div>` : ''}
+          ${p.kw ? `<div style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);color:var(--gold);font-size:12px;font-weight:600;margin-top:2px">💡 ${escH(p.kw)}</div>` : ''}
+          ${(p.details||[]).length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">${p.details.map(d=>`<span style="padding:2px 8px;border-radius:10px;background:var(--bg4);color:var(--muted);font-size:11px">${escH(d)}</span>`).join('')}</div>` : ''}
+        </div>
+      </div>
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px" onclick="event.stopPropagation()">
+          <span style="font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.5px">PROMPT（可编辑）</span>
+          <button class="mini-btn" onclick="togglePrompt('${expandId}',this)">展开</button>
+        </div>
+        <div id="${expandId}" style="display:none" onclick="event.stopPropagation()">
+          <textarea id="${ptId}" rows="3" style="width:100%;background:var(--bg4);border:1px solid var(--border);border-radius:7px;outline:none;color:var(--muted);font-family:inherit;font-size:11px;resize:none;line-height:1.6;padding:8px">${escH(p.prompt)}</textarea>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  mp.innerHTML = mainPrompts.map((p, i) => cardHtml('m', p, i)).join('')
+    || '<div style="color:var(--muted);padding:12px;font-size:13px">无主图策划</div>';
+
+  dp.innerHTML = detailPrompts.map((p, i) => cardHtml('d', p, i)).join('')
+    || '<div style="color:var(--muted);padding:12px;font-size:13px">无详情页策划</div>';
+
+  updateSelCount();
+}
+
+function togglePrompt(id, btn) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const show = el.style.display === 'none';
+  el.style.display = show ? 'block' : 'none';
+  btn.textContent = show ? '收起' : '展开';
+}
+
+function toggleCard(type, i) {
+  const chk = document.getElementById((type==='m'?'mchk_':'dchk_') + i);
+  if (chk) { chk.checked = !chk.checked; syncCard(type, i); }
+}
+function syncCard(type, i) {
+  const chk = document.getElementById((type==='m'?'mchk_':'dchk_') + i);
+  const card = document.getElementById((type==='m'?'mcard_':'dcard_') + i);
+  if (!chk || !card) return;
+  card.classList.toggle('selected', chk.checked);
+  card.classList.toggle('unselected', !chk.checked);
+  updateSelCount();
+}
+function toggleAll(type, val) {
+  const list = type === 'm' ? mainPrompts : detailPrompts;
+  list.forEach((_, i) => {
+    const chk = document.getElementById((type==='m'?'mchk_':'dchk_') + i);
+    if (chk) { chk.checked = val; syncCard(type, i); }
+  });
+}
+function updateSelCount() {
+  const mc = mainPrompts.filter((_,i) => document.getElementById('mchk_'+i)?.checked).length;
+  const dc = detailPrompts.filter((_,i) => document.getElementById('dchk_'+i)?.checked).length;
+  document.getElementById('mSelN').textContent = mc;
+  document.getElementById('dSelN').textContent = dc;
+}
+
+// ===== IMAGE HOST =====
+async function uploadToHost(base64Url) {
+  const blob = await (await fetch(base64Url)).blob();
+  const ext = (blob.type.match(/(png|jpe?g|webp)/)?.[1]) || 'png';
+  const file = new File([blob], 'img.' + ext, { type: blob.type });
+
+  try {
+    const fd = new FormData();
+    fd.append('reqtype', 'fileupload'); fd.append('time', '72h'); fd.append('fileToUpload', file);
+    const r = await fetch('https://litterbox.catbox.moe/resources/internals/api.php', { method:'POST', body:fd });
+    const u = (await r.text()).trim();
+    if (u && u.startsWith('http')) return u;
+  } catch(e) {}
+
+  try {
+    const fd = new FormData();
+    fd.append('image', base64Url.split(',')[1]);
+    const r = await fetch('https://api.imgbb.com/1/upload?key=0a966b14e8b3c7b64c6a4c0c5c5c5c5c', { method:'POST', body:fd });
+    const d = await r.json();
+    if (d.success && d.data?.url) return d.data.url;
+  } catch(e) {}
+
+  try {
+    const fd = new FormData();
+    fd.append('source', file); fd.append('type','file');
+    const r = await fetch('https://freeimage.host/api/1/upload', { method:'POST', body:fd });
+    const d = await r.json();
+    if (d.image?.url) return d.image.url;
+  } catch(e) {}
+
+  throw new Error('所有图床均上传失败');
+}
+
+// ===== BATCH GENERATE =====
+async function startGenBatch() {
+  if (!iKey) { showKeyModal(); return; }
+  if (!imgBase64) { toast('缺少参考图', 'e'); return; }
+
+  const mSel = mainPrompts
+    .map((p, i) => ({ p, i }))
+    .filter(({ i }) => document.getElementById('mchk_'+i)?.checked)
+    .map(({ p, i }) => ({ prompt: document.getElementById('mpt_'+i)?.value || p.prompt, kw: p.kw, title: p.title, type:'主图' }));
+  const dSel = detailPrompts
+    .map((p, i) => ({ p, i }))
+    .filter(({ i }) => document.getElementById('dchk_'+i)?.checked)
+    .map(({ p, i }) => ({ prompt: document.getElementById('dpt_'+i)?.value || p.prompt, kw: p.kw, title: p.title, type:'详情图' }));
+  const queue = [...mSel, ...dSel];
+
+  if (!queue.length) { toast('请至少勾选一张', 'e'); return; }
+
+  const btn = document.getElementById('genAllBtn');
+  btn.disabled = true; btn.textContent = '⏳ 生成中...';
+  const size = document.getElementById('sizeSelect').value;
+  const quality = document.getElementById('qualitySelect').value;
+  const batchN = parseInt(document.getElementById('batchSize').value);
+  const isPortrait = parseInt(size.split('x')[1]) > parseInt(size.split('x')[0]);
+
+  // 清空结果
+  const grid = document.getElementById('imgGrid');
+  grid.innerHTML = '';
+  generatedImgs = [];
+  document.getElementById('imgCountLabel').textContent = '';
+  document.getElementById('dlAllBtn').style.display = 'none';
+
+  // 骨架屏
+  queue.forEach((_, i) => {
+    const c = document.createElement('div');
+    c.id = 'skel_' + i; c.className = 'skel-card';
+    c.innerHTML = `<div class="skel skel-img${isPortrait?' pt':''}"></div>
+      <div class="skel skel-bar" style="width:70%"></div>
+      <div class="skel skel-bar" style="width:45%"></div>
+      <div class="skel-prog"><div class="prog-spin"></div><span id="prog_${i}">等待上传参考图...</span></div>`;
+    grid.appendChild(c);
+  });
+
+  // 上传所有参考图到图床
+  toast('上传参考图到图床...', 'i');
+  const refUrls = [];
+  const uploadList = imgList.length > 0 ? imgList : [{ base64: imgBase64 }];
+  for (const img of uploadList) {
+    try {
+      const url = await uploadToHost(img.base64);
+      refUrls.push(url);
+    } catch(e) {
+      console.warn('图床上传失败，跳过:', e.message);
+    }
+  }
+  if (!refUrls.length) { toast('参考图上传失败，请检查网络', 'e'); btn.disabled=false; btn.textContent='✦ 生成选中的图'; return; }
+  toast(`${refUrls.length} 张参考图上传完成，开始生图...`, 's');
+
+  // 分批并发，每张随机选一个参考图URL
+  for (let b = 0; b < queue.length; b += batchN) {
+    const chunk = queue.slice(b, b + batchN).map((item, j) => ({ item, idx: b + j }));
+    await Promise.all(chunk.map(({ item, idx }) => {
+      const refUrl = refUrls[idx % refUrls.length]; // 轮流使用不同参考图
+      return genOne(item, idx, refUrl, size, quality, isPortrait);
+    }));
+  }
+
+  btn.disabled = false; btn.textContent = '✦ 生成选中的图';
+  if (generatedImgs.length > 0) {
+    document.getElementById('dlAllBtn').style.display = '';
+  const dlBtn2 = document.getElementById('dlAllBtn2');
+  if (dlBtn2) dlBtn2.style.display = '';
+    toast('🎉 完成！共 ' + generatedImgs.length + ' 张', 's');
+  }
+}
+
+async function genOne(item, idx, refUrl, size, quality, isPortrait) {
+  const setMsg = msg => { const el = document.getElementById('prog_'+idx); if(el) el.textContent = msg; };
+  setMsg('发送请求...');
+  try {
+    const res = await fetch(API + '/v1/media/generate', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + iKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model:'gpt-image-2', prompt: item.prompt, params:{ size, quality, n:1, response_format:'url', images:[refUrl] } })
+    });
+    const raw = await res.json();
+    if (!res.ok) throw new Error(raw?.error?.message || 'HTTP ' + res.status);
+
+    // 直接返回
+    if (Array.isArray(raw.data) && raw.data[0]?.url) { showResult(idx, raw.data[0].url, item, size, isPortrait); return; }
+    if (raw.url) { showResult(idx, raw.url, item, size, isPortrait); return; }
+
+    // 异步轮询
+    const taskId = raw.data?.task_id ?? raw.data?.id ?? raw.task_id ?? raw.id ?? raw.taskId;
+    if (taskId == null) throw new Error('未获取任务ID，返回：' + JSON.stringify(raw).substring(0,120));
+    setMsg('生成中，等待结果...');
+    await pollOne(taskId, idx, item, size, isPortrait, setMsg);
+  } catch(err) {
+    const el = document.getElementById('skel_'+idx);
+    if (el) el.innerHTML = `<div style="padding:20px;text-align:center;color:var(--danger);font-size:12px">❌ ${escH(err.message)}</div>`;
+  }
+}
+
+async function pollOne(taskId, idx, item, size, isPortrait, setMsg, tries=0) {
+  if (tries > 60) throw new Error('轮询超时');
+  await new Promise(r => setTimeout(r, 4000));
+  const res = await fetch(API + '/v1/media/status?task_id=' + taskId, { headers:{ 'Authorization':'Bearer ' + iKey } });
+  const data = await res.json();
+  if (data.progress) setMsg('生成中 ' + data.progress);
+  if (data.is_final) {
+    if (data.state === 'success' && data.result_url) { showResult(idx, data.result_url, item, size, isPortrait); return; }
+    throw new Error(data.error || '生成失败 state=' + data.state);
+  }
+  await pollOne(taskId, idx, item, size, isPortrait, setMsg, tries+1);
+}
+
+function showResult(idx, url, item, size, isPortrait) {
+  const el = document.getElementById('skel_'+idx);
+  if (!el) return;
+  generatedImgs.push({ url, type: item.type, kw: item.kw, title: item.title, size });
+  document.getElementById('imgCountLabel').textContent = generatedImgs.length + ' 张已完成';
+
+  // 保存到历史
+  history.unshift({ url, type: item.type, kw: item.kw, title: item.title, size, ts: Date.now() });
+  if (history.length > 200) history = history.slice(0, 200);
+  localStorage.setItem('ec_history', JSON.stringify(history));
+  updateHistCount();
+
+  el.className = 'img-card';
+  el.innerHTML = `
+    <div class="img-thumb ${isPortrait?'pt':'sq'}" onclick="showPreview('${url}')">
+      <img src="${url}" loading="lazy">
+      <div class="img-overlay"><div class="img-overlay-icon">🔍</div></div>
+    </div>
+    <div class="img-info">
+      <div class="img-type">${escH(item.type)}</div>
+      <div class="img-kw">${escH(item.title||item.kw||'')}</div>
+      ${item.kw&&item.kw!==item.title?`<div style="display:inline-flex;align-items:center;gap:3px;padding:1px 8px;border-radius:20px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);color:var(--gold);font-size:11px;margin-bottom:6px">💡 ${escH(item.kw)}</div>`:''}
+      <div class="img-actions">
+        <button class="img-btn dl" onclick="dlImg('${url}', '${item.type}')">⬇ 下载</button>
+        <button class="img-btn" onclick="showPreview('${url}')">🔍 预览</button>
+        <button class="img-btn" onclick="navigator.clipboard?.writeText('${url}').then(()=>toast('已复制','s'))">🔗</button>
+      </div>
+    </div>`;
+}
+
+// ===== HISTORY =====
+function renderHistory() {
+  const grid = document.getElementById('historyGrid');
+  if (!history.length) {
+    grid.innerHTML = '<div class="history-empty"><div class="ico">🕓</div><p>暂无生成历史</p></div>';
+    return;
+  }
+  grid.innerHTML = history.map((item, i) => {
+    const isPortrait = item.size && parseInt(item.size.split('x')[1]) > parseInt(item.size.split('x')[0]);
+    const dt = new Date(item.ts).toLocaleString('zh-CN', { month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+    return `<div class="img-card">
+      <div class="img-thumb ${isPortrait?'pt':'sq'}" onclick="showPreview('${item.url}')">
+        <img src="${item.url}" loading="lazy">
+        <div class="img-overlay"><div class="img-overlay-icon">🔍</div></div>
+      </div>
+      <div class="img-info">
+        <div class="img-type">${escH(item.type||'')} · ${dt}</div>
+        <div class="img-kw">${escH(item.title||item.kw||'')}</div>
+        ${item.kw&&item.kw!==item.title?`<div style="display:inline-flex;align-items:center;gap:3px;padding:1px 8px;border-radius:20px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);color:var(--gold);font-size:11px;margin-bottom:6px">💡 ${escH(item.kw)}</div>`:''}
+        <div class="img-actions">
+          <button class="img-btn dl" onclick="dlImg('${item.url}', '${item.type}')">⬇ 下载</button>
+          <button class="img-btn" onclick="showPreview('${item.url}')">🔍 预览</button>
+          <button class="img-btn" onclick="delHistory(${i})">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function delHistory(i) {
+  history.splice(i, 1);
+  localStorage.setItem('ec_history', JSON.stringify(history));
+  updateHistCount();
+  renderHistory();
+}
+function clearHistory() {
+  if (!confirm('确定清空所有历史记录？')) return;
+  history = [];
+  localStorage.setItem('ec_history', '[]');
+  updateHistCount();
+  renderHistory();
+  toast('历史已清空', 's');
+}
+function downloadAll() {
+  generatedImgs.forEach((img, i) => setTimeout(() => dlImg(img.url, img.type), i * 400));
+  toast('开始下载 ' + generatedImgs.length + ' 张...', 'i');
+}
+function downloadAllHistory() {
+  history.forEach((img, i) => setTimeout(() => dlImg(img.url, img.type), i * 400));
+  toast('开始下载 ' + history.length + ' 张...', 'i');
+}
+
+// ===== SAVE & LOAD ANALYSIS =====
+function exportTxt() {
+  if (!analysisResult) { toast('没有可导出的方案', 'e'); return; }
+  const r = analysisResult;
+  const lines = [];
+  lines.push('========== 电商卖点方案 ==========');
+  lines.push('商品品类：' + (r.productType || ''));
+  lines.push('产品定位：' + (r.productPositioning || ''));
+  lines.push('核心人群：' + (r.targetAudience || []).join('、'));
+  lines.push('产品风格：' + (r.productStyle?.keywords || []).join('、'));
+  lines.push('');
+  if (r.mainImages?.length) {
+    lines.push('---------- 主图策划 ----------');
+    r.mainImages.forEach((img, i) => {
+      lines.push('第' + (i+1) + '张主图');
+      lines.push('  标题：' + (img.title || ''));
+      if (img.subtitle) lines.push('  副标题：' + img.subtitle);
+      lines.push('  核心卖点：' + (img.sellingPoint || ''));
+      lines.push('');
+    });
+  }
+  if (r.detailPages?.length) {
+    lines.push('---------- 详情页策划 ----------');
+    r.detailPages.forEach((pg, i) => {
+      lines.push((pg.screen || '第'+(i+1)+'屏'));
+      lines.push('  标题：' + (pg.title || ''));
+      if (pg.subtitle) lines.push('  副标题：' + pg.subtitle);
+      lines.push('  核心卖点：' + (pg.sellingPoint || ''));
+      if (pg.details?.length) lines.push('  细节：' + pg.details.join('、'));
+      lines.push('');
+    });
+  }
+  if (r.searchTitle) {
+    lines.push('---------- 淘宝搜索标题 ----------');
+    lines.push(r.searchTitle);
+  }
+  const name = r.productType || '卖点方案';
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name + '_卖点方案.txt';
+  a.click();
+  toast('TXT 已导出', 's');
+}
+
+
+function saveAnalysis() {
+  if (!analysisResult) { toast('没有可保存的方案', 'e'); return; }
+  const name = analysisResult.productType || analysisResult.productPositioning || '未命名方案';
+  const plans = JSON.parse(localStorage.getItem('ec_plans') || '[]');
+  // 检查重复
+  const exists = plans.findIndex(p => p.name === name);
+  if (exists >= 0) {
+    if (!confirm('已有同名方案"' + name + '"，覆盖？')) return;
+    plans[exists] = { name, ts: Date.now(), result: analysisResult };
+  } else {
+    plans.unshift({ name, ts: Date.now(), result: analysisResult });
+    if (plans.length > 20) plans.pop();
+  }
+  localStorage.setItem('ec_plans', JSON.stringify(plans));
+  toast('方案已保存：' + name, 's');
+  renderSavedPlans();
+}
+
+function loadAnalysis(idx) {
+  const plans = JSON.parse(localStorage.getItem('ec_plans') || '[]');
+  const plan = plans[idx];
+  if (!plan) return;
+  analysisResult = plan.result;
+  renderAnalysis(analysisResult);
+  buildPrompts(analysisResult);
+  document.getElementById('step2Bottom').style.display = 'flex';
+  goStep(2);
+  toast('已载入方案：' + plan.name, 's');
+}
+
+function deletePlan(idx) {
+  const plans = JSON.parse(localStorage.getItem('ec_plans') || '[]');
+  plans.splice(idx, 1);
+  localStorage.setItem('ec_plans', JSON.stringify(plans));
+  renderSavedPlans();
+  toast('已删除', 's');
+}
+
+function renderSavedPlans() {
+  const el = document.getElementById('savedPlans');
+  if (!el) return;
+  const plans = JSON.parse(localStorage.getItem('ec_plans') || '[]');
+  if (!plans.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `
+    <div style="font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.8px;margin-bottom:8px;text-transform:uppercase">📂 已保存方案</div>
+    ${plans.map((p, i) => {
+      const dt = new Date(p.ts).toLocaleDateString('zh-CN', { month:'2-digit', day:'2-digit' });
+      return `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;margin-bottom:6px">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escH(p.name)}</div>
+          <div style="font-size:11px;color:var(--muted)">${dt}</div>
+        </div>
+        <button class="mini-btn" onclick="loadAnalysis(${i})" style="color:var(--accent2);border-color:rgba(124,92,252,.3)">载入</button>
+        <button class="mini-btn" onclick="deletePlan(${i})" style="color:var(--danger);border-color:rgba(239,68,68,.3)">删除</button>
+      </div>`;
+    }).join('')}`;
+}
+
+// ===== UTILS =====
+async function dlImg(url, type) {
+  const prefix = type === '详情图' ? '详情页_' : type === '主图' ? '主图_' : '';
+  const filename = prefix + Date.now() + '.png';
+  try {
+    const res = await fetch(url);
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+  } catch(e) {
+    window.open(url, '_blank');
+    toast('请在新标签页右键另存为', 'i');
+  }
+}
+function escH(t) {
+  if (!t) return '';
+  const d = document.createElement('div');
+  d.textContent = t; return d.innerHTML;
+}
+function toast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast ' + (type||'i') + ' show';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.className = 'toast', 3500);
+}
+
+init();
+</script>
+</body>
+</html>
